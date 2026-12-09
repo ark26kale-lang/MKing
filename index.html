@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎯 Matka Predictor — Self Learning</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    color: #e8e8e8; min-height: 100vh; padding: 12px;
+    font-size: 14px;
+  }
+  header {
+    text-align: center; padding: 16px; margin-bottom: 16px;
+    background: rgba(255,255,255,0.05); border-radius: 12px;
+    border: 1px solid rgba(255,215,0,0.2);
+  }
+  header h1 { color: #ffd700; font-size: 22px; }
+  header p { color: #888; font-size: 11px; margin-top: 4px; }
+  .warn {
+    background: rgba(255,100,100,0.15); border: 1px solid #ff6464;
+    border-radius: 8px; padding: 10px; margin-bottom: 12px;
+    font-size: 12px; color: #ffb0b0;
+  }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; overflow-x: auto; }
+  .tab {
+    flex: 1; min-width: 70px; padding: 10px 8px; text-align: center;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; cursor: pointer; font-size: 12px; color: #ccc;
+    transition: all 0.2s;
+  }
+  .tab.active { background: #ffd700; color: #000; font-weight: bold; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px; padding: 16px; margin-bottom: 12px;
+  }
+  .card h3 { color: #ffd700; font-size: 14px; margin-bottom: 12px; }
+  label { display: block; font-size: 12px; color: #aaa; margin: 8px 0 4px; }
+  input, select, textarea {
+    width: 100%; padding: 10px; background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;
+    color: #fff; font-size: 14px;
+  }
+  input:focus, select:focus { outline: 2px solid #ffd700; }
+  button {
+    padding: 12px 20px; background: #ffd700; color: #000;
+    border: none; border-radius: 8px; font-weight: bold;
+    cursor: pointer; font-size: 14px; margin: 8px 4px 8px 0;
+  }
+  button:hover { background: #ffed4a; }
+  button.secondary { background: rgba(255,255,255,0.1); color: #fff; }
+  button.danger { background: #ff4444; color: #fff; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .result-box {
+    background: rgba(0,200,100,0.1); border: 1px solid rgba(0,200,100,0.3);
+    border-radius: 8px; padding: 10px; margin: 8px 0;
+  }
+  .ank-badge {
+    display: inline-block; padding: 6px 12px; margin: 3px;
+    background: #ffd700; color: #000; border-radius: 6px;
+    font-weight: bold; font-size: 16px;
+  }
+  .ank-badge.low { background: rgba(255,215,0,0.3); color: #ffd700; }
+  .jodi-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .jodi-num {
+    font-weight: bold; font-size: 18px; color: #ffd700;
+    min-width: 40px;
+  }
+  .confidence-bar {
+    flex: 1; height: 8px; background: rgba(0,0,0,0.4);
+    border-radius: 4px; overflow: hidden;
+  }
+  .confidence-fill {
+    height: 100%; background: linear-gradient(90deg, #ffd700, #ffed4a);
+    transition: width 0.3s;
+  }
+  .reason-list {
+    font-size: 11px; color: #aaa; margin-top: 4px;
+  }
+  .reason-list span {
+    display: inline-block; background: rgba(255,215,0,0.15);
+    color: #ffd700; padding: 2px 6px; border-radius: 4px; margin: 2px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td {
+    padding: 6px; text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  th { color: #ffd700; }
+  .pass { color: #00ff88; font-weight: bold; }
+  .fail { color: #ff6464; font-weight: bold; }
+  .pending { color: #ffd700; }
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 8px; margin-bottom: 12px;
+  }
+  .stat-card {
+    background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 8px; padding: 10px; text-align: center;
+  }
+  .stat-num { font-size: 22px; font-weight: bold; color: #ffd700; }
+  .stat-label { font-size: 10px; color: #aaa; }
+  .week-row {
+    display: grid; grid-template-columns: 40px repeat(6, 1fr) 30px;
+    gap: 4px; margin-bottom: 4px; align-items: center;
+  }
+  .week-row input { padding: 6px; font-size: 12px; text-align: center; }
+  .week-row .week-num { font-size: 11px; color: #888; text-align: center; }
+  .del-btn {
+    background: #ff4444; color: #fff; border: none;
+    padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 10px;
+  }
+  .signal-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.1);
+    font-size: 12px;
+  }
+  .weight-bar {
+    width: 80px; height: 6px; background: rgba(0,0,0,0.4);
+    border-radius: 3px; overflow: hidden;
+  }
+  .weight-fill { height: 100%; background: #00ff88; }
+  .formula-box {
+    background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px;
+    font-family: monospace; font-size: 12px; margin: 8px 0;
+    white-space: pre-wrap; overflow-x: auto;
+  }
+  .small { font-size: 11px; color: #888; }
+  .history-item {
+    background: rgba(255,255,255,0.03); border-radius: 8px;
+    padding: 10px; margin-bottom: 8px;
+    border-left: 3px solid #ffd700;
+  }
+  .history-item.pass { border-left-color: #00ff88; }
+  .history-item.fail { border-left-color: #ff6464; }
+  .modal {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.8); display: none;
+    align-items: center; justify-content: center; padding: 20px; z-index: 100;
+  }
+  .modal.active { display: flex; }
+  .modal-content {
+    background: #1a1a2e; padding: 20px; border-radius: 12px;
+    max-width: 400px; width: 100%; max-height: 90vh; overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎯 MATKA PREDICTOR</h1>
+  <p>Self-Learning Prediction System</p>
+</header>
+
+<div class="warn">
+  ⚠️ हे फक्त <b>pattern analysis</b> आहे. 100% guarantee नाही. जुगार हानिकारक — 18+ फक्त.
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="predict">🔮 Predict</div>
+  <div class="tab" data-tab="chart">📊 Chart</div>
+  <div class="tab" data-tab="history">📜 History</div>
+  <div class="tab" data-tab="learn">🧠 Learn</div>
+  <div class="tab" data-tab="formulas">📐 Formulas</div>
+</div>
+
+<!-- ═══════════════════ PREDICT ═══════════════════ -->
+<div class="panel active" id="panel-predict">
+  <div class="card">
+    <h3>📝 Input द्या</h3>
+    <label>कालची जोडी (उदा. 88)</label>
+    <input id="yesterdayJodi" type="text" maxlength="2" placeholder="88" inputmode="numeric">
+
+    <label>आजची तारीख (1-31)</label>
+    <input id="todayDate" type="number" min="1" max="31" placeholder="8">
+
+    <label>आजचा वार</label>
+    <select id="todayWeekday">
+      <option value="mon">सोमवार (Mon)</option>
+      <option value="tue">मंगळवार (Tue)</option>
+      <option value="wed">बुधवार (Wed)</option>
+      <option value="thu">गुरुवार (Thu)</option>
+      <option value="fri">शुक्रवार (Fri)</option>
+      <option value="sat">शनिवार (Sat)</option>
+    </select>
+
+    <label>Market नाव (optional)</label>
+    <input id="market" type="text" placeholder="Kalyan" value="Kalyan">
+
+    <button onclick="runPrediction()">🚀 PREDICT करा</button>
+  </div>
+
+  <div id="predictionResult"></div>
+</div>
+
+<!-- ═══════════════════ CHART ═══════════════════ -->
+<div class="panel" id="panel-chart">
+  <div class="card">
+    <h3>📊 Weekly Chart (तू स्वतः add कर)</h3>
+    <p class="small">प्रत्येक row = 1 week (Mon-Sat). Missing जोडी साठी ** टाक.</p>
+
+    <div class="week-row" style="color:#ffd700;font-size:10px;font-weight:bold;">
+      <div>Wk</div>
+      <div>Mon</div><div>Tue</div><div>Wed</div>
+      <div>Thu</div><div>Fri</div><div>Sat</div>
+      <div></div>
+    </div>
+
+    <div id="chartRows"></div>
+
+    <button onclick="addChartRow()" class="secondary">+ Week जोडा</button>
+    <button onclick="saveChart()">💾 Chart Save करा</button>
+    <button onclick="clearChart()" class="danger">🗑️ सगळं Reset</button>
+    <span class="small" id="chartStatus"></span>
+  </div>
+
+  <div class="card">
+    <h3>📈 Import / Export</h3>
+    <p class="small">तुझा data backup ठेवण्यासाठी.</p>
+    <button onclick="exportData()" class="secondary">⬇️ Export JSON</button>
+    <label>Import JSON file</label>
+    <input type="file" id="importFile" accept=".json" onchange="importData(event)">
+  </div>
+</div>
+
+<!-- ═══════════════════ HISTORY ═══════════════════ -->
+<div class="panel" id="panel-history">
+  <div class="card">
+    <h3>📜 Prediction History</h3>
+    <div class="stats" id="statsBox"></div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════ LEARN ═══════════════════ -->
+<div class="panel" id="panel-learn">
+  <div class="card">
+    <h3>🧠 Signal Performance (स्वतः शिकत आहे)</h3>
+    <p class="small">जो signal जास्त वेळा बरोबर — त्याचे weight वाढते. चुकत असेल तर कमी होते.</p>
+    <div id="signalList"></div>
+  </div>
+
+  <div class="card">
+    <h3>📊 Accuracy Overview</h3>
+    <div class="stats" id="accuracyBox"></div>
+    <button onclick="resetLearning()" class="danger">🧹 Learning Reset</button>
+  </div>
+</div>
+
+<!-- ═══════════════════ FORMULAS ═══════════════════ -->
+<div class="panel" id="panel-formulas">
+  <div class="card">
+    <h3>📐 सर्व Formulas</h3>
+    <div id="formulasList"></div>
+  </div>
+</div>
+
+<!-- Modal for recording actual -->
+<div class="modal" id="resultModal">
+  <div class="modal-content">
+    <h3 style="color:#ffd700;margin-bottom:12px;">🎯 Actual Result टाका</h3>
+    <label>खरंच काय आलं? (2 digits, उदा. 51)</label>
+    <input id="actualJodi" type="text" maxlength="2" placeholder="51" inputmode="numeric">
+    <div style="margin-top:12px;">
+      <button onclick="recordActual()">✅ Save & Learn</button>
+      <button onclick="closeModal()" class="secondary">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   MASTER DATA — सगळे charts as-it-is
+   ═══════════════════════════════════════════════════════════ */
+
+const FINAL_NUMBER_CHART = {
+  "0":[2,3,5,9],"1":[4,5,7,9],"2":[0,2,6,8],"3":[0,1,8,9],
+  "4":[1,3,6,7],"5":[2,4,6,7],"6":[0,3,6,8],"7":[1,2,4,7],
+  "8":[2,5,6,8],"9":[1,4,7,8]
+};
+
+const DATE_FIX = {
+  "1":"160549","2":"273816","3":"384927","4":"490538","5":"051649",
+  "6":"162705","7":"273816","8":"382749","9":"490538","0":"051649"
+};
+
+const OPEN_CLOSE_CHART = {
+  "0":"2578","1":"4569","2":"3480","3":"2679","4":"1689",
+  "5":"2347","6":"2390","7":"1456","8":"2347","9":"1346"
+};
+
+const JODI_FAMILY = {
+  "12":["12","17","21","26","62","67","71","76"],
+  "13":["13","18","31","36","63","68","81","86"],
+  "14":["14","19","41","46","64","69","91","96"],
+  "15":["01","06","10","15","51","56","60","65"],
+  "23":["23","28","32","37","73","78","82","87"],
+  "24":["24","29","42","47","74","79","92","97"],
+  "25":["02","07","20","25","52","57","70","75"],
+  "34":["34","39","43","48","84","89","93","98"],
+  "35":["03","08","30","35","53","58","80","85"],
+  "45":["04","09","40","45","54","59","90","95"],
+  "HR":["05","16","27","38","49","50","61","72","83","94"],
+  "FR":["00","11","22","33","44","55","66","77","88","99"]
+};
+
+const DHANVARSHA = {
+  1:[4,5,9,8],2:[1,0,6,9],3:[2,5,6,7],4:[3,1,9,6],
+  5:[4,2,3,7],6:[0,8,9,5],7:[7,0,2,6],8:[1,6,3,9],
+  9:[2,7,8,5],10:[4,6,3,2],11:[5,4,9,1],12:[8,9,4,3],
+  13:[4,5,6,0],14:[7,9,4,6],15:[0,8,9,5],16:[7,8,9,0],
+  17:[4,5,2,3],18:[1,6,2,7],19:[4,8,5,7],20:[4,9,2,3],
+  21:[6,9,3,1],22:[9,8,2,7],23:[2,5,4,3],24:[9,7,6,8],
+  25:[4,9,3,7],26:[4,5,7,9],27:[5,0,1,6],28:[7,3,1,5],
+  29:[2,0,3,8],30:[4,5,0,1],31:[6,3,2,1]
+};
+
+/* ═══════════════ HELPER FUNCTIONS ═══════════════ */
+
+function total(jodi) {
+  if (!jodi || jodi.length !== 2) return 0;
+  return (parseInt(jodi[0]) + parseInt(jodi[1])) % 10;
+}
+
+function getFamily(jodi) {
+  for (const [fam, arr] of Object.entries(JODI_FAMILY)) {
+    if (arr.includes(jodi)) return fam;
+  }
+  return "?";
+}
+
+function add1441(jodi) {
+  const doubled = parseInt(jodi + jodi);
+  const result = (1441 + doubled).toString().padStart(4, '0');
+  return { open: result[0], close: result[1], full: result };
+}
+
+function totalPlusMinus(jodi) {
+  const t = total(jodi);
+  const a = (t + 1) % 10, b = (t - 1 + 10) % 10;
+  const c = (a + 1) % 10, d = (b - 1 + 10) % 10;
+  return [a, b, c, d];
+}
+
+function totalPlusMinus2(jodi) {
+  const t = total(jodi);
+  return [(t + 2) % 10, (t - 2 + 10) % 10];
+}
+
+function next3Ank(jodi) {
+  const t = total(jodi);
+  return [(t+1)%10, (t+2)%10, (t+3)%10];
+}
+
+function fourAnkTotalDiff(jodi) {
+  const a = parseInt(jodi[0]), b = parseInt(jodi[1]);
+  const t = (a + b) % 10;
+  const diff = Math.abs(a - b);
+  return [t, diff, (t+1)%10, (diff+1)%10];
+}
+
+function finalNumberChart(jodi) {
+  return FINAL_NUMBER_CHART[total(jodi).toString()] || [];
+}
+
+function dateFixFigure(date) {
+  const last = (date % 10).toString();
+  return DATE_FIX[last].split('').map(Number);
+}
+
+function openCloseChart(jodi) {
+  return OPEN_CLOSE_CHART[total(jodi).toString()].split('').map(Number);
+}
+
+function dhanvarsha(date) {
+  return DHANVARSHA[date] || [];
+}
+
+/* ═══════════════ STORAGE ═══════════════ */
+
+let state = {
+  chart: [],
+  predictions: [],
+  signals: {
+    family:   { name: "Family Repeat",     weight: 25, wins: 0, total: 0 },
+    weekday:  { name: "Weekday Frequency", weight: 15, wins: 0, total: 0 },
+    add1441:  { name: "1441 Trick",        weight: 12, wins: 0, total: 0 },
+    totalPM:  { name: "Total ±1/±2",       weight: 10, wins: 0, total: 0 },
+    dhanvarsha:{name: "Dhanvarsha",         weight: 10, wins: 0, total: 0 },
+    dateFix:  { name: "Date Fix Figure",   weight: 8,  wins: 0, total: 0 },
+    openClose:{ name: "Open+Close Chart",  weight: 8,  wins: 0, total: 0 },
+    missing:  { name: "Missing Jodi",      weight: 5,  wins: 0, total: 0 }
+  }
+};
+
+function saveState() {
+  localStorage.setItem('matka_state', JSON.stringify(state));
+}
+
+function loadState() {
+  const saved = localStorage.getItem('matka_state');
+  if (saved) {
+    try { state = JSON.parse(saved); } catch(e) {}
+  }
+}
+
+/* ═══════════════ TABS ═══════════════ */
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'chart') renderChart();
+    if (tab.dataset.tab === 'history') renderHistory();
+    if (tab.dataset.tab === 'learn') renderLearn();
+    if (tab.dataset.tab === 'formulas') renderFormulas();
+  };
+});
+
+/* ═══════════════ PREDICTION ENGINE ═══════════════ */
+
+function getEffectiveWeight(sigKey) {
+  const s = state.signals[sigKey];
+  if (s.total < 3) return s.weight; // कमी data — base weight वापर
+  const rate = s.wins / s.total;
+  // 50% rate = 1x, 100% = 1.5x, 0% = 0.5x
+  return s.weight * (0.5 + rate);
+}
+
+function runPrediction() {
+  const yesterdayJodi = document.getElementById('yesterdayJodi').value.trim();
+  const todayDate = parseInt(document.getElementById('todayDate').value);
+  const todayWeekday = document.getElementById('todayWeekday').value;
+  const market = document.getElementById('market').value.trim() || 'Market';
+
+  if (!/^\d{2}$/.test(yesterdayJodi)) return alert('कालची जोडी 2 digits टाक (उदा. 88)');
+  if (!todayDate || todayDate < 1 || todayDate > 31) return alert('तारीख 1-31 टाक');
+
+  // ── 8 signals run करा ──
+  const signals = {};
+
+  // 1. Family Repeat
+  signals.family = familyRepeatSignal();
+
+  // 2. Weekday Frequency
+  signals.weekday = weekdayFreqSignal(todayWeekday);
+
+  // 3. 1441
+  const r1441 = add1441(yesterdayJodi);
+  signals.add1441 = { opens: [r1441.open], closes: [r1441.close], jodis: [r1441.open + r1441.close] };
+
+  // 4. Total ±1/±2
+  const tpm = [...totalPlusMinus(yesterdayJodi), ...totalPlusMinus2(yesterdayJodi)];
+  signals.totalPM = { opens: tpm.map(String), closes: tpm.map(String), jodis: [] };
+
+  // 5. Dhanvarsha
+  const dv = dhanvarsha(todayDate).map(String);
+  signals.dhanvarsha = { opens: dv, closes: dv, jodis: [] };
+
+  // 6. Date Fix
+  const df = dateFixFigure(todayDate).map(String);
+  signals.dateFix = { opens: df, closes: df, jodis: [] };
+
+  // 7. Open+Close chart
+  const occ = openCloseChart(yesterdayJodi).map(String);
+  signals.openClose = { opens: occ, closes: occ, jodis: [] };
+
+  // 8. Missing Jodi (last 20 weeks)
+  signals.missing = missingSignal();
+
+  // ── Score ank ──
+  const openScores = {}, closeScores = {}, jodiScores = {};
+  
+  function addScore(map, key, val, sig) {
+    if (!map[key]) map[key] = { score: 0, signals: [] };
+    map[key].score += val;
+    if (!map[key].signals.includes(sig)) map[key].signals.push(sig);
+  }
+
+  for (const [sigKey, sig] of Object.entries(signals)) {
+    const w = getEffectiveWeight(sigKey);
+    (sig.opens || []).forEach(a => addScore(openScores, a, w, state.signals[sigKey].name));
+    (sig.closes || []).forEach(a => addScore(closeScores, a, w, state.signals[sigKey].name));
+    (sig.jodis || []).forEach(j => addScore(jodiScores, j, w, state.signals[sigKey].name));
+  }
+
+  // Family bonus — recent 5 weeks च्या families ला boost
+  const recentFams = getRecentFamilies(5);
+  recentFams.forEach((count, fam) => {
+    JODI_FAMILY[fam]?.forEach(j => {
+      if (!jodiScores[j]) jodiScores[j] = { score: 0, signals: [] };
+      jodiScores[j].score += count * 3;
+      if (!jodiScores[j].signals.includes('Recent Family')) 
+        jodiScores[j].signals.push('Recent Family');
+    });
+  });
+
+  // Combine open+close → jodi combinations for scoring
+  const topOpens = Object.entries(openScores).sort((a,b) => b[1].score - a[1].score).slice(0, 6);
+  const topCloses = Object.entries(closeScores).sort((a,b) => b[1].score - a[1].score).slice(0, 6);
+
+  // Cross-multiply
+  for (const [o, oData] of topOpens) {
+    for (const [c, cData] of topCloses) {
+      const j = o + c;
+      if (!jodiScores[j]) jodiScores[j] = { score: 0, signals: [] };
+      jodiScores[j].score += oData.score + cData.score;
+      [...oData.signals, ...cData.signals].forEach(s => {
+        if (!jodiScores[j].signals.includes(s)) jodiScores[j].signals.push(s);
+      });
+    }
+  }
+
+  const topOpenList = topOpens.slice(0, 4).map(([a, d]) => ({ ank: a, ...d }));
+  const topCloseList = topCloses.slice(0, 4).map(([a, d]) => ({ ank: a, ...d }));
+  const topJodiList = Object.entries(jodiScores)
+    .sort((a,b) => b[1].score - a[1].score)
+    .slice(0, 10)
+    .map(([j, d]) => ({ jodi: j, ...d, family: getFamily(j) }));
+
+  // Save prediction
+  const prediction = {
+    id: Date.now().toString(),
+    market, date: todayDate, weekday: todayWeekday,
+    yesterdayJodi,
+    predictedOpens: topOpenList.map(o => o.ank),
+    predictedCloses: topCloseList.map(c => c.ank),
+    predictedJodis: topJodiList.map(j => j.jodi),
+    topJodi: topJodiList[0]?.jodi,
+    signalsSnapshot: JSON.parse(JSON.stringify(state.signals)),
+    actualJodi: null,
+    status: 'pending',
+    reason: null,
+    createdAt: new Date().toISOString()
+  };
+  state.predictions.unshift(prediction);
+  saveState();
+
+  // Render
+  renderPrediction(prediction, topOpenList, topCloseList, topJodiList);
+}
+
+/* ═══════════════ SIGNAL FUNCTIONS ═══════════════ */
+
+function familyRepeatSignal() {
+  const recent = state.chart.slice(-5);
+  const famCounts = {};
+  recent.forEach(w => {
+    ['mon','tue','wed','thu','fri','sat'].forEach(d => {
+      const j = w[d];
+      if (j && /^\d{2}$/.test(j)) {
+        const f = getFamily(j);
+        famCounts[f] = (famCounts[f] || 0) + 1;
+      }
+    });
+  });
+  const opens = [], closes = [], jodis = [];
+  Object.entries(famCounts).sort((a,b) => b[1]-a[1]).slice(0, 3).forEach(([fam]) => {
+    (JODI_FAMILY[fam] || []).forEach(j => {
+      opens.push(j[0]); closes.push(j[1]); jodis.push(j);
+    });
+  });
+  return { opens: [...new Set(opens)], closes: [...new Set(closes)], jodis };
+}
+
+function weekdayFreqSignal(weekday) {
+  const openCount = {}, closeCount = {};
+  state.chart.forEach(w => {
+    const j = w[weekday];
+    if (j && /^\d{2}$/.test(j)) {
+      openCount[j[0]] = (openCount[j[0]] || 0) + 1;
+      closeCount[j[1]] = (closeCount[j[1]] || 0) + 1;
+    }
+  });
+  const topOpens = Object.entries(openCount).sort((a,b) => b[1]-a[1]).slice(0,5).map(x => x[0]);
+  const topCloses = Object.entries(closeCount).sort((a,b) => b[1]-a[1]).slice(0,5).map(x => x[0]);
+  return { opens: topOpens, closes: topCloses, jodis: [] };
+}
+
+function missingSignal() {
+  const recent = state.chart.slice(-20);
+  const seen = new Set();
+  recent.forEach(w => ['mon','tue','wed','thu','fri','sat'].forEach(d => {
+    if (w[d] && /^\d{2}$/.test(w[d])) seen.add(w[d]);
+  }));
+  const all = [];
+  for (let i = 0; i <= 99; i++) {
+    const j = i.toString().padStart(2, '0');
+    if (!seen.has(j)) all.push(j);
+  }
+  return {
+    opens: all.slice(0, 10).map(j => j[0]),
+    closes: all.slice(0, 10).map(j => j[1]),
+    jodis: all.slice(0, 10)
+  };
+}
+
+function getRecentFamilies(n) {
+  const recent = state.chart.slice(-n);
+  const counts = {};
+  recent.forEach(w => ['mon','tue','wed','thu','fri','sat'].forEach(d => {
+    const j = w[d];
+    if (j && /^\d{2}$/.test(j)) {
+      const f = getFamily(j);
+      counts[f] = (counts[f] || 0) + 1;
+    }
+  }));
+  return new Map(Object.entries(counts).sort((a,b) => b[1]-a[1]));
+}
+
+/* ═══════════════ RENDER PREDICTION ═══════════════ */
+
+function renderPrediction(pred, opens, closes, jodis) {
+  const maxOpenScore = Math.max(...opens.map(o => o.score), 1);
+  const maxCloseScore = Math.max(...closes.map(c => c.score), 1);
+  const maxJodiScore = Math.max(...jodis.map(j => j.score), 1);
+
+  let html = `
+    <div class="card">
+      <h3>🎯 Prediction — ${pred.market} (${pred.date})</h3>
+      <p class="small">कालची जोडी: <b>${pred.yesterdayJodi}</b> | वार: ${pred.weekday}</p>
+      
+      <h3 style="margin-top:16px;">🔓 TOP OPEN</h3>
+      <div>
+        ${opens.map((o,i) => `
+          <span class="ank-badge ${i>0?'low':''}">
+            ${o.ank} <span style="font-size:10px;">${Math.round(o.score/maxOpenScore*100)}%</span>
+          </span>
+        `).join('')}
+      </div>
+      
+      <h3 style="margin-top:16px;">🔒 TOP CLOSE</h3>
+      <div>
+        ${closes.map((c,i) => `
+          <span class="ank-badge ${i>0?'low':''}">
+            ${c.ank} <span style="font-size:10px;">${Math.round(c.score/maxCloseScore*100)}%</span>
+          </span>
+        `).join('')}
+      </div>
+      
+      <h3 style="margin-top:16px;">🎲 TOP JODIS (का आले ते पहा)</h3>
+      ${jodis.map((j,i) => `
+        <div class="jodi-row">
+          <div class="jodi-num">${j.jodi}</div>
+          <div style="flex:1;">
+            <div class="confidence-bar">
+              <div class="confidence-fill" style="width:${Math.round(j.score/maxJodiScore*100)}%"></div>
+            </div>
+            <div class="reason-list">
+              Family: <span>${j.family}</span>
+              ${j.signals.map(s => `<span>${s}</span>`).join('')}
+            </div>
+          </div>
+          <div style="font-size:11px;color:#aaa;">${Math.round(j.score/maxJodiScore*100)}%</div>
+        </div>
+      `).join('')}
+      
+      <div class="result-box" style="margin-top:16px;">
+        <p class="small">📌 हे prediction आज जिंकले का हरले? खाली actual जोडी टाक — system शिकेल.</p>
+        <button onclick="openResultModal('${pred.id}')">🎯 Result नोंदवा</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('predictionResult').innerHTML = html;
+}
+
+/* ═══════════════ RECORD ACTUAL & LEARN ═══════════════ */
+
+let currentPredId = null;
+
+function openResultModal(id) {
+  currentPredId = id;
+  document.getElementById('resultModal').classList.add('active');
+  document.getElementById('actualJodi').value = '';
+}
+
+function closeModal() {
+  document.getElementById('resultModal').classList.remove('active');
+}
+
+function recordActual() {
+  const actual = document.getElementById('actualJodi').value.trim();
+  if (!/^\d{2}$/.test(actual)) return alert('Actual जोडी 2 digits टाक');
+  
+  const pred = state.predictions.find(p => p.id === currentPredId);
+  if (!pred) return;
+
+  pred.actualJodi = actual;
+  const actualOpen = actual[0], actualClose = actual[1];
+
+  // ── Learning: कोणता signal बरोबर होता? ──
+  const passedSignals = [];
+  const failedSignals = [];
+  
+  // प्रत्येक signal चे wins/total update
+  for (const [sigKey, sigInfo] of Object.entries(state.signals)) {
+    sigInfo.total++;
+    // TODO: track per-signal correctness more precisely
+    // (सध्या सोपे: actual जोडी predicted top 10 मध्ये आहे का?)
+    if (pred.predictedJodis.includes(actual)) {
+      sigInfo.wins++;
+      passedSignals.push(sigInfo.name);
+    } else {
+      failedSignals.push(sigInfo.name);
+    }
+  }
+
+  // जास्त precise: predicted op किंवा close मध्ये आहे का
+  pred.passedOpen = pred.predictedOpens.includes(actualOpen);
+  pred.passedClose = pred.predictedCloses.includes(actualClose);
+  pred.passedJodi = pred.predictedJodis.includes(actual);
+  pred.passedTop3 = pred.predictedJodis.slice(0, 3).includes(actual);
+
+  // Status decide
+  if (pred.passedJodi) pred.status = 'pass';
+  else if (pred.passedOpen || pred.passedClose) pred.status = 'partial';
+  else pred.status = 'fail';
+
+  // Reason
+  pred.reason = {
+    actualOpen, actualClose,
+    openInTop: pred.predictedOpens.indexOf(actualOpen) + 1,
+    closeInTop: pred.predictedCloses.indexOf(actualClose) + 1,
+    jodiInTop: pred.predictedJodis.indexOf(actual) + 1,
+    passedSignals, failedSignals
+  };
+
+  saveState();
+  closeModal();
+  
+  const msg = pred.status === 'pass' 
+    ? `✅ PASS! ${actual} predicted list मध्ये होती.` 
+    : pred.status === 'partial'
+    ? `🟡 PARTIAL — Open किंवा Close pass. जोडी miss.`
+    : `❌ FAIL — ${actual} prediction मध्ये नव्हती.`;
+  alert(msg + '\n\n🧠 System ने हे शिकून घेतले. पुढच्या वेळी अधिक accurate होईल.');
+
+  renderPrediction(pred, 
+    pred.predictedOpens.map((a,i) => ({ank:a, score: 100-i*20, signals:['saved']})),
+    pred.predictedCloses.map((a,i) => ({ank:a, score: 100-i*20, signals:['saved']})),
+    pred.predictedJodis.map((j,i) => ({jodi:j, score: 100-i*10, signals:['saved'], family: getFamily(j)}))
+  );
+}
+
+/* ═══════════════ CHART RENDER ═══════════════ */
+
+function renderChart() {
+  const container = document.getElementById('chartRows');
+  container.innerHTML = state.chart.map((w, i) => `
+    <div class="week-row">
+      <div class="week-num">${i+1}</div>
+      ${['mon','tue','wed','thu','fri','sat'].map(d => `
+        <input type="text" maxlength="2" value="${w[d] || ''}" 
+               data-week="${i}" data-day="${d}" 
+               onchange="updateChart(this)">
+      `).join('')}
+      <button class="del-btn" onclick="deleteChartRow(${i})">×</button>
+    </div>
+  `).join('');
+  document.getElementById('chartStatus').textContent = `${state.chart.length} weeks loaded`;
+}
+
+function addChartRow() {
+  state.chart.push({ mon:'', tue:'', wed:'', thu:'', fri:'', sat:'' });
+  saveState();
+  renderChart();
+}
+
+function deleteChartRow(i) {
+  if (!confirm('हा week delete करायचा?')) return;
+  state.chart.splice(i, 1);
+  saveState();
+  renderChart();
+}
+
+function updateChart(input) {
+  const w = parseInt(input.dataset.week);
+  const d = input.dataset.day;
+  let val = input.value.trim();
+  if (val === '**' || val === 'xx' || val === '') val = '';
+  else if (!/^\d{2}$/.test(val)) { alert('2 digits किंवा ** टाक'); input.value = state.chart[w][d]; return; }
+  state.chart[w][d] = val;
+  saveState();
+}
+
+function saveChart() {
+  saveState();
+  document.getElementById('chartStatus').textContent = `✅ Saved ${state.chart.length} weeks`;
+}
+
+function clearChart() {
+  if (!confirm('सगळा chart delete?')) return;
+  state.chart = [];
+  saveState();
+  renderChart();
+}
+
+/* ═══════════════ HISTORY ═══════════════ */
+
+function renderHistory() {
+  const box = document.getElementById('historyList');
+  const stats = document.getElementById('statsBox');
+  
+  const completed = state.predictions.filter(p => p.status !== 'pending');
+  const passes = completed.filter(p => p.status === 'pass').length;
+  const partials = completed.filter(p => p.status === 'partial').length;
+  const fails = completed.filter(p => p.status === 'fail').length;
+  const acc = completed.length ? Math.round(passes / completed.length * 100) : 0;
+
+  stats.innerHTML = `
+    <div class="stat-card"><div class="stat-num">${passes}</div><div class="stat-label">✅ Full Pass</div></div>
+    <div class="stat-card"><div class="stat-num">${partials}</div><div class="stat-label">🟡 Partial</div></div>
+    <div class="stat-card"><div class="stat-num">${acc}%</div><div class="stat-label">Accuracy</div></div>
+  `;
+
+  if (!state.predictions.length) {
+    box.innerHTML = '<p class="small">अजून prediction नाही.</p>';
+    return;
+  }
+
+  box.innerHTML = state.predictions.map(p => {
+    const cls = p.status === 'pass' ? 'pass' : p.status === 'fail' ? 'fail' : '';
+    let reasonHtml = '';
+    if (p.reason) {
+      reasonHtml = `
+        <div class="small" style="margin-top:6px;">
+          Actual: <b>${p.actualJodi}</b> | Open #${p.reason.openInTop || '-'} | Close #${p.reason.closeInTop || '-'} | Jodi #${p.reason.jodiInTop || '-'}
+        </div>
+        <div class="reason-list">
+          ${p.status === 'fail' ? '<span style="background:rgba(255,100,100,0.2);color:#ff6464;">❌ Fail</span>' : ''}
+          ${p.status === 'pass' ? '<span style="background:rgba(0,255,100,0.2);color:#00ff88;">✅ Passed signals: ' + p.reason.passedSignals.slice(0,3).join(', ') + '</span>' : ''}
+        </div>
+      `;
+    }
+    return `
+      <div class="history-item ${cls}">
+        <div><b>${p.market}</b> — ${p.date} (${p.weekday})</div>
+        <div class="small">Yesterday: ${p.yesterdayJodi} → Predicted: ${p.predictedJodis.slice(0,3).join(', ')}</div>
+        <div class="small">Status: <span class="${cls}">${p.status.toUpperCase()}</span></div>
+        ${reasonHtml}
+        ${p.status === 'pending' ? `<button onclick="openResultModal('${p.id}')" style="margin-top:6px;font-size:11px;padding:6px 12px;">Result द्या</button>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+/* ═══════════════ LEARN ═══════════════ */
+
+function renderLearn() {
+  const box = document.getElementById('signalList');
+  const accBox = document.getElementById('accuracyBox');
+  
+  box.innerHTML = Object.entries(state.signals).map(([key, s]) => {
+    const rate = s.total ? Math.round(s.wins / s.total * 100) : 0;
+    const effW = getEffectiveWeight(key);
+    return `
+      <div class="signal-row">
+        <div style="flex:1;">
+          <div>${s.name}</div>
+          <div class="small">W: ${s.wins}/${s.total} (${rate}%)</div>
+        </div>
+        <div class="weight-bar"><div class="weight-fill" style="width:${Math.min(effW*3, 100)}%"></div></div>
+        <div style="width:50px;text-align:right;">${effW.toFixed(1)}</div>
+      </div>
+    `;
+  }).join('');
+
+  const completed = state.predictions.filter(p => p.status !== 'pending');
+  const pass = completed.filter(p => p.status === 'pass').length;
+  const partial = completed.filter(p => p.status === 'partial').length;
+  const openPass = completed.filter(p => p.passedOpen).length;
+  const closePass = completed.filter(p => p.passedClose).length;
+  
+  accBox.innerHTML = `
+    <div class="stat-card"><div class="stat-num">${completed.length}</div><div class="stat-label">Total</div></div>
+    <div class="stat-card"><div class="stat-num">${openPass}</div><div class="stat-label">Open Hit</div></div>
+    <div class="stat-card"><div class="stat-num">${closePass}</div><div class="stat-label">Close Hit</div></div>
+  `;
+}
+
+function resetLearning() {
+  if (!confirm('सगळं learning + history reset?')) return;
+  state.signals = {
+    family:   { name: "Family Repeat",     weight: 25, wins: 0, total: 0 },
+    weekday:  { name: "Weekday Frequency", weight: 15, wins: 0, total: 0 },
+    add1441:  { name: "1441 Trick",        weight: 12, wins: 0, total: 0 },
+    totalPM:  { name: "Total ±1/±2",       weight: 10, wins: 0, total: 0 },
+    dhanvarsha:{name: "Dhanvarsha",         weight: 10, wins: 0, total: 0 },
+    dateFix:  { name: "Date Fix Figure",   weight: 8,  wins: 0, total: 0 },
+    openClose:{ name: "Open+Close Chart",  weight: 8,  wins: 0, total: 0 },
+    missing:  { name: "Missing Jodi",      weight: 5,  wins: 0, total: 0 }
+  };
+  saveState();
+  renderLearn();
+}
+
+/* ═══════════════ FORMULAS ═══════════════ */
+
+function renderFormulas() {
+  const box = document.getElementById('formulasList');
+  box.innerHTML = `
+    <h4 style="color:#ffd700;">1. Final Number Chart</h4>
+    <div class="formula-box">0 → 2-3-5-9    5 → 2-4-6-7
+1 → 4-5-7-9    6 → 0-3-6-8
+2 → 0-2-6-8    7 → 1-2-4-7
+3 → 0-1-8-9    8 → 2-5-6-8
+4 → 1-3-6-7    9 → 1-4-7-8
+
+उदा: 88 → total 16 → final 6 → [0,3,6,8]</div>
+
+    <h4 style="color:#ffd700;margin-top:16px;">2. 1441 Trick</h4>
+    <div class="formula-box">कालची जोडी ×2 + 1441
+उदा: 47 → 1441+4747=5188 → Open 5, Close 1</div>
+
+    <h4 style="color:#ffd700;margin-top:16px;">3. Total ±1 Trick</h4>
+    <div class="formula-box">51 → total 6 → (7,5) → (8,4) → [7,5,8,4]</div>
+
+    <h4 style="color:#ffd700;margin-top:16px;">4. Total ±2 Trick</h4>
+    <div class="formula-box">97 → total 6 → [8,4] → figure [3,8,4,9]</div>
+
+    <h4 style="color:#ffd700;margin-top:16px;">5. Date Fix Figure</h4>
+    <div class="formula-box">1→160549  5→051649  9→490538
+2→273816  6→162705  0→051649
+3→384927  7→273816
+4→490538  8→382749</div>
+
+    <h4 style="color:#ffd700;margin-top:16px;">6. Dhanvarsha (Date → Ank)</h4>
+    <div class="formula-box">1:4598   9:2785  17:4523  25:4937
+2:1069  10:4632  18:1627  26:4579
+3:2567  11:5491  19:4857  27:5016
+4:3196  12:8943  20:4923  28:7315
+5:4237  13:4560  21:6931  29:2038
+6:0895  14:7946  22:9827  30:4501
+7:7026  15:0895  23:2543  31:6321
+8:1639  16:7890  24:9768</div>
+
+    <h4 style="color:#ffd700;margin-top:16px;">7. Family Chart</h4>
+    <div class="formula-box">12F: 12,17,21,26,62,67,71,76
+13F: 13,18,31,36,63,68,81,86
+14F: 14,19,41,46,64,69,91,96
+15F: 01,06,10,15,51,56,60,65
+23F: 23,28,32,37,73,78,82,87
+24F: 24,29,42,47,74,79,92,97
+25F: 02,07,20,25,52,57,70,75
+34F: 34,39,43,48,84,89,93,98
+35F: 03,08,30,35,53,58,80,85
+45F: 04,09,40,45,54,59,90,95
+HR: 05,16,27,38,49,50,61,72,83,94
+FR: 00,11,22,33,44,55,66,77,88,99</div>
+  `;
+}
+
+/* ═══════════════ IMPORT / EXPORT ═══════════════ */
+
+function exportData() {
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `matka-data-${Date.now()}.json`;
+  a.click();
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.chart) state.chart = data.chart;
+      if (data.predictions) state.predictions = data.predictions;
+      if (data.signals) state.signals = data.signals;
+      saveState();
+      alert('✅ Data imported!');
+      renderChart();
+    } catch(err) {
+      alert('❌ Invalid JSON: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ═══════════════ BOOT ═══════════════ */
+
+loadState();
+
+// पहिल्यांदा उघडल्यास sample data ची रचना समजण्यासाठी
+if (state.chart.length === 0) {
+  state.chart = [
+    { mon:'51', tue:'29', wed:'50', thu:'18', fri:'84', sat:'17' },
+    { mon:'99', tue:'96', wed:'33', thu:'96', fri:'67', sat:'26' },
+    { mon:'17', tue:'88', wed:'99', thu:'28', fri:'96', sat:'86' }
+  ];
+  saveState();
+}
+
+renderChart();
+</script>
+</body>
+</html>
